@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AJMEER TOOLKIT V4.1 - 19 menu tools + all 1011 catalog tools executable.
+"""AJMEER TOOLKIT V4.1 - 19 menu tools + all 1012 catalog tools executable.
 Stdlib only. Safe/authorized diagnostics only: no brute force, exploitation,
 credential theft, stealth, persistence, bypass or mass scanning.
 Network tools act on a single user-supplied host with short timeouts.
@@ -14,7 +14,7 @@ import xml.dom.minidom, xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-VERSION = "4.2"
+VERSION = "4.3"
 SELFTEST = False
 R='\033[91m'; G='\033[92m'; Y='\033[93m'; B='\033[94m'; C='\033[96m'; M='\033[95m'; W='\033[97m'; D='\033[0m'
 HERE = Path(__file__).resolve().parent
@@ -407,7 +407,7 @@ def tool_system(n, name):
         lines = [f"{p}: {'exists, readable' if p.exists() and os.access(p,os.R_OK) else 'not accessible'}" for p in paths]
         return "Storage access:\n" + "\n".join(lines) + "\n\n" + guide_text(name, "Termux storage")
     if n in (38,39):
-        return f"AJMEER TOOLKIT version {VERSION}\nPython {platform.python_version()}\nCatalog tools: 1011 (all executable in V4.2)\nLocation: {HERE}"
+        return f"AJMEER TOOLKIT version {VERSION}\nPython {platform.python_version()}\nCatalog tools: 1012 (all executable in V4.3)\nLocation: {HERE}"
     if n == 40:
         return ("Toolkit config (read-only):\n"
                 f"Install folder: {HERE}\nCatalog: {HERE/'modules_catalog.json'} "
@@ -1935,7 +1935,7 @@ def tool_admin_finder():
     return "\n".join(lines)
 
 
-# ================= 542-1011 BIG GENERATORS & SUITES ==========================
+# ================= 542-1012 BIG GENERATORS & SUITES ==========================
 # Every entry below is a substantial multi-step generator/suite producing a
 # complete usable output (full HTML site/app, project bundle, print document,
 # content package or full audit/report). Files are written ONLY to a path the
@@ -4509,6 +4509,54 @@ def _tool_library_token():
     return result
 _add("API Maker & Tokens", "Library Token Maker - library package + token verify", _tool_library_token)
 
+
+# ---------- 1012 Panel Recovery Helper (legal recovery only) ----------
+def _tool_panel_recovery():
+    """Find where your old domain/panel is hosted + its login/forgot links.
+    Legal recovery only: no password extraction, no guessing, no brute force."""
+    import urllib.request
+    raw = ask("Old domain or panel link", "example.com").strip()
+    if not raw.startswith("http"): raw = "https://" + raw
+    host = urllib.parse.urlparse(raw).hostname or raw
+    lines = [f"Panel Recovery Helper for: {host}",
+             "Legal recovery only - this tool never extracts or guesses passwords."]
+    if SELFTEST:
+        lines += ["Server IP: [selftest sample] 93.184.216.34",
+                  "[200] https://example.com/ Title: Example Domain",
+                  "Recovery/login link: https://example.com/login",
+                  "Next: search your Gmail for the domain, check Chrome saved passwords,",
+                  "use forgot-password, or ask the hosting company to reset access with proof."]
+        return "\n".join(lines)
+    try:
+        lines.append("Server IP: " + socket.gethostbyname(host))
+    except Exception:
+        lines.append("DNS: domain does not resolve now (it may have expired).")
+    for url in [raw, f"https://{host}/", f"https://{host}/admin", f"https://{host}/login",
+                f"https://{host}/wp-login.php", f"https://{host}/cpanel"]:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+            with urllib.request.urlopen(req, timeout=15, context=ctx) as r:
+                body = r.read(300000).decode("utf-8", "ignore")
+                lines.append(f"[{r.status}] {url} -> {r.geturl()}")
+                m = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+                if m: lines.append("  Title: " + re.sub(r"\s+", " ", m.group(1)).strip()[:120])
+                for h in ("Server", "X-Powered-By"):
+                    if r.headers.get(h): lines.append(f"  {h}: {r.headers.get(h)}")
+                links = re.findall(r'href=["\']([^"\']+)["\']', body, re.I)
+                good = sorted({urllib.parse.urljoin(r.geturl(), l) for l in links
+                               if re.search(r"forgot|reset|recover|login|admin", l, re.I)})
+                for l in good[:10]: lines.append("  Recovery/login link: " + l)
+        except Exception as e:
+            lines.append(f"[no] {url} ({type(e).__name__})")
+    lines += ["", "Next legal steps:",
+              "1. Search your Gmail for this domain name (hosting/registrar emails).",
+              "2. Check Chrome saved passwords on your phone for this domain.",
+              "3. Use the forgot-password link above with your old email.",
+              "4. Contact the hosting company with domain + identity/email proof to reset access."]
+    return "\n".join(lines)
+_add("Panel Recovery", "Panel Recovery Helper - find old panel hosting + forgot-password links", _tool_panel_recovery)
+
 # ---------------- dispatch --------------------------------------------------
 def run_tool(num, entry):
     name, cat = entry["name"], entry["category"]
@@ -4531,7 +4579,7 @@ def load_catalog():
     p = HERE / "modules_catalog.json"
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
-        if len(data) == 1011: return data
+        if len(data) == 1012: return data
     except Exception:
         pass
     return []
@@ -4610,15 +4658,15 @@ def m_dupes(): show(tool_file(328,"Duplicate content finder"))
 def m_publicip(): show(tool_network(56,"Public IP"))
 def m_help():
     show("AJMEER TOOLKIT V4.2 - personal utilities and authorized diagnostics.\n"
-         "Options 01-19: original tools. Option 20: all 1011 catalog tools, every one runnable.\n"
+         "Options 01-19: original tools. Option 20: all 1012 catalog tools, every one runnable.\n"
          "Only inspect systems, domains, files and networks you own or are authorized to test.\n"
          "No brute force, credential theft, exploitation, stealth, persistence or mass scanning.")
 
-# ---------------- option 20: beautiful 1011-tool browser --------------------
+# ---------------- option 20: beautiful 1012-tool browser --------------------
 def run_catalog_tool(catalog, num):
     entry = catalog[num-1]
     screen(f"{entry['id']}  •  {entry['name'].upper()}", entry["category"].upper()[:36])
-    print(f"{Y}Tool {num} of 1011  •  {entry['category']}{D}\n")
+    print(f"{Y}Tool {num} of 1012  •  {entry['category']}{D}\n")
     try:
         result = run_tool(num, entry)
     except Exception as e:
@@ -4630,17 +4678,17 @@ def run_catalog_tool(catalog, num):
 def catalog_browser():
     catalog = load_catalog()
     if not catalog:
-        screen("1011 TOOLS")
+        screen("1012 TOOLS")
         print(f"{R}Catalog file missing beside ajmeer.py. Re-run install.sh.{D}")
         return
     while True:
-        screen("1011 TOOLS  \u2022  ALL TOOLS 1-1011", "ALL 1011 TOOLS WORKING")
-        # One straight list: 1 to 1011, every number with its tool name beside it.
+        screen("1012 TOOLS  \u2022  ALL TOOLS 1-1012", "ALL 1012 TOOLS WORKING")
+        # One straight list: 1 to 1012, every number with its tool name beside it.
         for num, e in enumerate(catalog, 1):
             print(f"{G}[{num:03}] {W}{e['name']}{D}  {C}{e['id']}{D}")
         print(f"\n{C}[S]  Search tools by name{D}")
         print(f"{R}[00] Back to main menu{D}")
-        choice = ask("\nType tool number (1-1011) / S / 00", "0").strip()
+        choice = ask("\nType tool number (1-1012) / S / 00", "0").strip()
         low = choice.lower()
         if choice in ("0","00","q","back","exit"): return
         if low == "s":
@@ -4658,17 +4706,17 @@ def catalog_browser():
         num = parse_tool_pick(choice, catalog)
         if num:
             run_catalog_tool(catalog, num); pause(); continue
-        print(f"{R}Type a tool number from 1 to 1011, S to search, or 00 to go back.{D}"); pause()
+        print(f"{R}Type a tool number from 1 to 1012, S to search, or 00 to go back.{D}"); pause()
 
 def parse_tool_pick(pick, catalog, allow_plain_number=True):
     pick = (pick or "").strip().upper()
     m = re.fullmatch(r"AT-?(\d{1,4})", pick)
     if m:
         num = int(m.group(1))
-        return num if 1 <= num <= 1011 else None
+        return num if 1 <= num <= 1012 else None
     if allow_plain_number and pick.isdigit():
         num = int(pick)
-        return num if 1 <= num <= 1011 else None
+        return num if 1 <= num <= 1012 else None
     return None
 
 MENU = [("System information",m_system),("Local network information",m_localnet),
@@ -4679,14 +4727,14 @@ MENU = [("System information",m_system),("Local network information",m_localnet)
  ("URL parser",m_url),("Text analyzer",m_text),("Safe calculator",m_calc),
  ("File finder",m_find),("Duplicate file finder (read-only)",m_dupes),
  ("Public IP check (internet required)",m_publicip),("Help and safety",m_help),
- ("1011 tools - all working (1-1011 straight list)",catalog_browser)]
+ ("1012 tools - all working (1-1012 straight list)",catalog_browser)]
 
 def selftest():
     global SELFTEST
     SELFTEST = True
     catalog = load_catalog()
-    if len(catalog) != 1011:
-        print(f"SELFTEST FAIL: catalog has {len(catalog)} entries, expected 1011")
+    if len(catalog) != 1012:
+        print(f"SELFTEST FAIL: catalog has {len(catalog)} entries, expected 1012")
         return 1
     passed, failed = 0, []
     for i, entry in enumerate(catalog, 1):
@@ -4698,7 +4746,7 @@ def selftest():
                 failed.append((i, entry["name"], "empty result"))
         except Exception as e:
             failed.append((i, entry["name"], f"{type(e).__name__}: {e}"))
-    print(f"SELFTEST: {passed}/1011 tools passed, {len(failed)} failed")
+    print(f"SELFTEST: {passed}/1012 tools passed, {len(failed)} failed")
     for num, name, err in failed:
         print(f"  FAIL {num} {name}: {err}")
     return 0 if not failed else 1
@@ -4708,7 +4756,7 @@ def main(argv=None):
     if "--selftest" in argv:
         return selftest()
     if "--version" in argv:
-        print(f"AJMEER TOOLKIT V{VERSION} - 1011 tools")
+        print(f"AJMEER TOOLKIT V{VERSION} - 1012 tools")
         return 0
     # direct run: ajmeer 363  /  ajmeer AT-363
     catalog = load_catalog()

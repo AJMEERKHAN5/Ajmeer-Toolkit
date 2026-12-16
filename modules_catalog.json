@@ -6064,5 +6064,11 @@
   "category": "API Maker & Tokens",
   "name": "Library Token Maker - library package + token verify",
   "status": "working"
+ },
+ {
+  "id": "AT-1012",
+  "category": "Panel Recovery",
+  "name": "Panel Recovery Helper - find old panel hosting + forgot-password links",
+  "status": "working"
  }
 ]
